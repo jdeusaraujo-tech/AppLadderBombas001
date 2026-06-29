@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador LADDER - Duas Bombas em Paralelo | JDVIRTUAL</title>
+    <style>
+        :root {
+            --bg: #eef3f8;
+            --panel: #ffffff;
+            --ink: #102033;
+            --line: #111827;
+            --blue: #0b63ce;
+            --red: #d62828;
+            --green: #0f9d58;
+            --amber: #f59e0b;
+            --shadow: 0 8px 25px rgba(16, 32, 51, .12);
+            --transition: 0.25s ease;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+            background: linear-gradient(135deg, #dfeaf5, #f8fbff);
+            color: var(--ink);
+            padding: 14px;
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .header {
+            background: #0b1f3a;
+            color: white;
+            padding: 18px 20px;
+            border-radius: 18px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+            margin-bottom: 16px;
+        }
+        .header h1 {
+            margin: 0 0 6px;
+            font-size: 1.7rem;
+            letter-spacing: .5px;
+        }
+        .header p {
+            margin: 0;
+            font-size: 0.9rem;
+            opacity: .9;
+        }
+        .logo {
+            font-weight: 900;
+            color: #f0a030;
+            font-size: 1rem;
+            margin-top: 6px;
+            letter-spacing: .5px;
+        }
+        .container {
+            max-width: 1450px;
+            margin: auto;
+            transition: max-width 0.5s ease;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 360px;
+            gap: 18px;
+        }
+        .card {
+            background: var(--panel);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: var(--shadow);
+        }
+        .legend {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            font-size: 13px;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 11px;
+        }
+        .nc {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .no {
+            background: #dbeafe;
+            color: #1e3a8a;
+        }
+        .coil {
+            background: #dcfce7;
+            color: #14532d;
+        }
+        .trip {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .ladder {
+            background: #f9fbfd;
+            border: 2px solid #d7e0ea;
+            border-radius: 14px;
+            padding: 16px 10px;
+            overflow-x: auto;
+            transition: all 0.3s ease;
+        }
+        .rung {
+            position: relative;
+            min-width: 980px;
+            height: 92px;
+            margin: 0 0 18px;
+            transition: opacity 0.4s ease;
+        }
+        .rung.highlight {
+            background: rgba(15, 157, 88, 0.08);
+            border-radius: 10px;
+            box-shadow: 0 0 0 2px rgba(15, 157, 88, 0.3);
+        }
+        .railL,
+        .railR {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 5px;
+            background: var(--line);
+            border-radius: 4px;
+            transition: background 0.3s;
+        }
+        .railL {
+            left: 18px;
+        }
+        .railR {
+            right: 18px;
+        }
+        .railL.live {
+            background: #0f9d58;
+            box-shadow: 0 0 12px rgba(15, 157, 88, 0.6);
+        }
+        .railR.live {
+            background: #0f9d58;
+            box-shadow: 0 0 12px rgba(15, 157, 88, 0.6);
+        }
+        .bus {
+            position: absolute;
+            left: 18px;
+            right: 18px;
+            top: 46px;
+            height: 4px;
+            background: var(--line);
+            transition: background 0.3s;
+        }
+        .bus.live {
+            background: #0f9d58;
+            box-shadow: 0 0 10px rgba(15, 157, 88, 0.5);
+        }
+        .rungTitle {
+            position: absolute;
+            left: 44px;
+            top: 2px;
+            font-weight: bold;
+            color: #0b63ce;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+        .contact,
+        .coilbox,
+        .block {
+            position: absolute;
+            top: 27px;
+            width: 116px;
+            height: 42px;
+            background: #fff;
+            border: 2px solid #111827;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: bold;
+            text-align: center;
+            padding: 4px;
+            z-index: 2;
+            transition: all 0.25s ease;
+            cursor: pointer;
+        }
+        .contact:hover,
+        .coilbox:hover,
+        .block:hover {
+            transform: scale(1.03);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 5;
+        }
+        .contact.no::before,
+        .contact.no::after,
+        .contact.nc::before,
+        .contact.nc::after {
+            content: "";
+            position: absolute;
+            top: 5px;
+            width: 3px;
+            height: 28px;
+            background: #111827;
+            transition: background 0.25s;
+        }
+        .contact.no::before,
+        .contact.nc::before {
+            left: 24px;
+        }
+        .contact.no::after,
+        .contact.nc::after {
+            right: 24px;
+        }
+        .contact.nc span:after {
+            content: "";
+            position: absolute;
+            left: 32px;
+            top: 6px;
+            width: 52px;
+            height: 28px;
+            border-top: 3px solid #d62828;
+            transform: rotate(-28deg);
+            transform-origin: center;
+        }
+        .contact.active {
+            border-color: #0f9d58 !important;
+            background: #e6ffe6 !important;
+            box-shadow: 0 0 16px rgba(15, 157, 88, 0.5);
+        }
+        .contact.trip-active {
+            border-color: #d62828 !important;
+            background: #ffe6e6 !important;
+            box-shadow: 0 0 16px rgba(214, 40, 40, 0.5);
+        }
+        .contact.nc.active {
+            border-color: #0f9d58 !important;
+            background: #e6ffe6 !important;
+        }
+        .contact.nc.trip-active {
+            border-color: #d62828 !important;
+            background: #ffe6e6 !important;
+        }
+        .coilbox {
+            border-radius: 50px;
+            width: 132px;
+            border-color: #0f9d58;
+            color: #14532d;
+        }
+        .coilbox.energized {
+            background: #0f9d58 !important;
+            color: #fff !important;
+            box-shadow: 0 0 22px rgba(15, 157, 88, 0.8);
+            animation: coilPulse 1s ease-in-out infinite;
+        }
+        @keyframes coilPulse {
+            0%,
+            100% {
+                box-shadow: 0 0 18px rgba(15, 157, 88, 0.6);
+            }
+            50% {
+                box-shadow: 0 0 32px rgba(15, 157, 88, 1);
+            }
+        }
+        .block {
+            width: 150px;
+            border-color: #f59e0b;
+            color: #92400e;
+            background: #fffbeb;
+        }
+        .block.energized {
+            background: #f59e0b !important;
+            color: #fff !important;
+            box-shadow: 0 0 18px rgba(245, 158, 11, 0.7);
+        }
+        .txt {
+            position: absolute;
+            top: 70px;
+            font-size: 10px;
+            color: #475569;
+            width: 160px;
+            text-align: center;
+            pointer-events: none;
+        }
+        .footer {
+            margin-top: 16px;
+            text-align: center;
+            color: #334155;
+            font-size: 13px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        td,
+        th {
+            border-bottom: 1px solid #d7e0ea;
+            padding: 7px;
+            text-align: left;
+        }
+        th {
+            background: #eef6ff;
+            color: #0b3b75;
+        }
+        .note {
+            font-size: 13px;
+            line-height: 1.45;
+            background: #f8fafc;
+            border-left: 5px solid #0b63ce;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        /* Painel de Controle */
+        .control-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn {
+            padding: 10px 18px;
+            border-radius: 25px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.8rem;
+            letter-spacing: 0.4px;
+            transition: var(--transition);
+            outline: none;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #fff;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+        }
+        .btn:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+        .btn-auto {
+            background: #0b63ce;
+            color: #fff;
+            border-color: #0b63ce;
+        }
+        .btn-auto.active {
+            background: #0f9d58;
+            border-color: #0f9d58;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%,
+            100% {
+                box-shadow: 0 0 8px rgba(15, 157, 88, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 24px rgba(15, 157, 88, 0.9);
+            }
+        }
+        .btn-manual {
+            background: #f59e0b;
+            color: #fff;
+            border-color: #f59e0b;
+        }
+        .btn-manual.active {
+            background: #e67e00;
+            border-color: #e67e00;
+            box-shadow: 0 0 18px rgba(245, 158, 11, 0.7);
+        }
+        .btn-reset {
+            background: #d62828;
+            color: #fff;
+            border-color: #d62828;
+            font-weight: 800;
+        }
+        .btn-reset:hover {
+            background: #b71c1c;
+            box-shadow: 0 0 20px rgba(214, 40, 40, 0.7);
+        }
+        .btn-reset:active {
+            transform: scale(0.95);
+        }
+        .btn-demand {
+            background: #7c3aed;
+            color: #fff;
+            border-color: #7c3aed;
+            font-weight: 700;
+        }
+        .btn-demand.active {
+            background: #a78bfa;
+            box-shadow: 0 0 18px rgba(124, 58, 237, 0.7);
+        }
+        .btn-fail {
+            background: #e53935;
+            color: #fff;
+            border-color: #e53935;
+            font-size: 0.7rem;
+            padding: 8px 14px;
+        }
+        .btn-fail.active {
+            background: #ff1744;
+            box-shadow: 0 0 20px rgba(229, 57, 53, 0.8);
+            animation: failPulse 0.8s infinite;
+        }
+        @keyframes failPulse {
+            0%,
+            100% {
+                box-shadow: 0 0 12px rgba(229, 57, 53, 0.6);
+            }
+            50% {
+                box-shadow: 0 0 28px rgba(229, 57, 53, 1);
+            }
+        }
+        .btn-trip {
+            background: #ff9800;
+            color: #fff;
+            border-color: #ff9800;
+            font-weight: 700;
+        }
+        .btn-trip.active {
+            background: #ff5722;
+            box-shadow: 0 0 20px rgba(255, 87, 34, 0.8);
+            animation: failPulse 0.8s infinite;
+        }
+        .status-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            justify-content: center;
+            margin: 10px 0;
+        }
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: #f1f5f9;
+            border: 2px solid #e2e8f0;
+            transition: var(--transition);
+        }
+        .status-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #94a3b8;
+            transition: var(--transition);
+            flex-shrink: 0;
+        }
+        .status-dot.on {
+            background: #0f9d58;
+            box-shadow: 0 0 16px rgba(15, 157, 88, 0.9);
+            animation: dotGlow 1s infinite;
+        }
+        .status-dot.alarm {
+            background: #d62828;
+            box-shadow: 0 0 16px rgba(214, 40, 40, 0.9);
+            animation: dotGlow 0.6s infinite;
+        }
+        @keyframes dotGlow {
+            0%,
+            100% {
+                box-shadow: 0 0 10px currentColor;
+            }
+            50% {
+                box-shadow: 0 0 26px currentColor;
+            }
+        }
+        .status-item.live {
+            border-color: #0f9d58;
+            background: #e6ffe6;
+        }
+        .status-item.alarm-border {
+            border-color: #d62828;
+            background: #ffe6e6;
+            animation: alarmBorder 0.7s infinite;
+        }
+        @keyframes alarmBorder {
+            0%,
+            100% {
+                border-color: #d62828;
+            }
+            50% {
+                border-color: #ff4444;
+            }
+        }
+
+        /* Resolução */
+        .reso-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+            background: #fff;
+            border-radius: 14px;
+            padding: 8px 12px;
+            box-shadow: var(--shadow);
+        }
+        .reso-bar span.label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .reso-btn {
+            padding: 6px 11px;
+            border-radius: 16px;
+            border: 2px solid #d7e0ea;
+            cursor: pointer;
+            font-size: 0.65rem;
+            font-weight: 700;
+            background: #fff;
+            color: #334155;
+            transition: var(--transition);
+            outline: none;
+            white-space: nowrap;
+        }
+        .reso-btn:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+        .reso-btn.active-reso {
+            background: #0b63ce;
+            color: #fff;
+            border-color: #0b63ce;
+            box-shadow: 0 0 12px rgba(11, 99, 206, 0.5);
+        }
+        .info-text {
+            font-size: 0.75rem;
+            color: #334155;
+            text-align: center;
+            margin-top: 6px;
+            line-height: 1.4;
+        }
+        .info-text kbd {
+            background: #e2e8f0;
+            padding: 2px 7px;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+            font-family: inherit;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            .header h1 {
+                font-size: 1.2rem;
+            }
+            .rung {
+                min-width: 700px;
+            }
+            .contact,
+            .coilbox,
+            .block {
+                width: 90px;
+                height: 36px;
+                font-size: 9px;
+                top: 30px;
+            }
+            .coilbox {
+                width: 110px;
+            }
+            .block {
+                width: 120px;
+            }
+            .rungTitle {
+                font-size: 10px;
+                left: 36px;
+            }
+            .txt {
+                font-size: 8px;
+                top: 68px;
+                width: 120px;
+            }
+            .btn {
+                padding: 8px 14px;
+                font-size: 0.7rem;
+            }
+        }
+        @media (max-width: 500px) {
+            .contact,
+            .coilbox,
+            .block {
+                width: 60px;
+                height: 30px;
+                font-size: 7px;
+                top: 33px;
+                border-radius: 5px;
+            }
+            .coilbox {
+                width: 80px;
+            }
+            .block {
+                width: 90px;
+            }
+            .rung {
+                min-width: 500px;
+                height: 70px;
+            }
+            .rungTitle {
+                font-size: 8px;
+                left: 30px;
+            }
+            .txt {
+                font-size: 7px;
+                top: 62px;
+                width: 90px;
+            }
+            .header {
+                padding: 12px;
+            }
+            .header h1 {
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="app-container">
+        <!-- Cabeçalho -->
+        <div class="header">
+            <h1>⚙️ PROGRAMA LADDER — DUAS BOMBAS EM PARALELO</h1>
+            <p>Controle Lead/Lag com intertravamentos PALL, PAHH, FALL e TAHH | Simulação Interativa</p>
+            <div class="logo">JDVIRTUAL CONSULTORIA EMPREENDIMENTOS & AUTOMAÇÃO LTDA</div>
+        </div>
+
+        <!-- Barra de Resolução -->
+        <div class="reso-bar">
+            <span class="label">📐 Resolução:</span>
+            <button class="reso-btn active-reso" data-res="auto">🔄 Auto</button>
+            <button class="reso-btn" data-res="420">📱 Celular</button>
+            <button class="reso-btn" data-res="390">📱 iPhone</button>
+            <button class="reso-btn" data-res="768">📋 Tablet</button>
+            <button class="reso-btn" data-res="1024">💻 Notebook</button>
+            <button class="reso-btn" data-res="1400">🖥️ PC/Mac</button>
+        </div>
+
+        <!-- Painel de Controle -->
+        <div class="card" style="margin-bottom:14px;">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;">
+                <button class="btn btn-auto active" id="btn-auto" title="Modo Automático - Simulação contínua">🤖 Automático</button>
+                <button class="btn btn-manual" id="btn-manual" title="Modo Manual - Controle individual">🔧 Manual</button>
+                <button class="btn btn-demand" id="btn-demand" title="Simular Demanda Lag (alta vazão/pressão)">📈 Demanda LAG</button>
+                <button class="btn btn-fail" id="btn-fail-b1" title="Simular Falha Bomba 1">⚠️ Falha B1</button>
+                <button class="btn btn-fail" id="btn-fail-b2" title="Simular Falha Bomba 2">⚠️ Falha B2</button>
+                <button class="btn btn-trip" id="btn-trip" title="Simular Trip (PAHH - Pressão Alta)">🚨 TRIP</button>
+                <button class="btn btn-reset" id="btn-reset" title="Reset geral de trips e falhas">⏻ RESET</button>
+            </div>
+            <div class="status-row">
+                <div class="status-item" id="status-b1"><span class="status-dot" id="dot-b1"></span> BOMBA 1 (Q0.0)</div>
+                <div class="status-item" id="status-b2"><span class="status-dot" id="dot-b2"></span> BOMBA 2 (Q0.1)</div>
+                <div class="status-item" id="status-perm"><span class="status-dot" id="dot-perm"></span> PERMISSIVO</div>
+                <div class="status-item" id="status-trip"><span class="status-dot" id="dot-trip"></span> TRIP GERAL</div>
+                <div class="status-item" id="status-lead"><span class="status-dot" id="dot-lead"></span> LEAD B1</div>
+                <div class="status-item" id="status-alarm"><span class="status-dot" id="dot-alarm"></span> ALARME</div>
+            </div>
+            <div class="info-text">
+                💡 <strong>TODAS AS TECLAS FUNCIONAM EM AMBOS OS MODOS (AUTO/MANUAL):</strong><br>
+                <kbd>A</kbd> Automático | <kbd>M</kbd> Manual | <kbd>D</kbd> Demanda Lag | <kbd>1</kbd> Falha B1 | <kbd>2</kbd> Falha B2 | <kbd>T</kbd> Trip (PAHH) | <kbd>R</kbd> Reset | <kbd>L</kbd> Alternar Lead
+            </div>
+        </div>
+
+        <!-- Grid Principal -->
+        <div class="grid">
+            <!-- Diagrama LADDER -->
+            <div class="card">
+                <div class="ladder" id="ladder-container">
+                    <!-- RUNG 001 -->
+                    <div class="rung" id="rung-001">
+                        <div class="railL" id="railL-001"></div><div class="railR" id="railR-001"></div><div class="bus" id="bus-001"></div>
+                        <div class="rungTitle">RUNG 001 — HABILITAÇÃO GERAL SEM TRIP</div>
+                        <div class="contact nc" style="left:80px" data-input="PALL" data-type="nc"><span>PALL</span></div>
+                        <div class="contact nc" style="left:230px" data-input="PAHH" data-type="nc"><span>PAHH</span></div>
+                        <div class="contact nc" style="left:380px" data-input="FALL" data-type="nc"><span>FALL</span></div>
+                        <div class="contact nc" style="left:530px" data-input="TAHH" data-type="nc"><span>TAHH</span></div>
+                        <div class="coilbox" style="right:70px" data-coil="M0.0">(M0.0)<br>PERMISSIVO</div>
+                        <div class="txt" style="left:65px">Todos os trips em condição normal</div>
+                    </div>
+
+                    <!-- RUNG 002 -->
+                    <div class="rung" id="rung-002">
+                        <div class="railL" id="railL-002"></div><div class="railR" id="railR-002"></div><div class="bus" id="bus-002"></div>
+                        <div class="rungTitle">RUNG 002 — MEMÓRIA DE TRIP GERAL</div>
+                        <div class="contact no" style="left:80px" data-input="PALL" data-type="no"><span>PALL</span></div>
+                        <div class="block" style="left:230px" data-block="TRIP_OR">OU<br>PAHH/FALL/TAHH</div>
+                        <div class="contact nc" style="left:430px" data-input="RESET" data-type="nc"><span>RESET</span></div>
+                        <div class="coilbox" style="right:70px" data-coil="M0.1">(M0.1)<br>TRIP_GERAL</div>
+                        <div class="txt" style="left:210px">Qualquer falha memoriza trip até reset</div>
+                    </div>
+
+                    <!-- RUNG 003 -->
+                    <div class="rung" id="rung-003">
+                        <div class="railL" id="railL-003"></div><div class="railR" id="railR-003"></div><div class="bus" id="bus-003"></div>
+                        <div class="rungTitle">RUNG 003 — COMANDO GERAL AUTOMÁTICO / MANUAL</div>
+                        <div class="contact no" style="left:80px" data-input="LIGA_AUTO" data-type="no"><span>LIGA_AUTO</span></div>
+                        <div class="contact no" style="left:230px" data-input="LIGA_MAN" data-type="no"><span>LIGA_MAN</span></div>
+                        <div class="contact nc" style="left:380px" data-input="DESLIGA" data-type="nc"><span>DESLIGA</span></div>
+                        <div class="contact no" style="left:530px" data-input="PERMISSIVO" data-type="no"><span>PERMISSIVO</span></div>
+                        <div class="coilbox" style="right:70px" data-coil="M0.2">(M0.2)<br>COMANDO</div>
+                        <div class="txt" style="left:70px">Partida permitida somente sem trip</div>
+                    </div>
+
+                    <!-- RUNG 004 -->
+                    <div class="rung" id="rung-004">
+                        <div class="railL" id="railL-004"></div><div class="railR" id="railR-004"></div><div class="bus" id="bus-004"></div>
+                        <div class="rungTitle">RUNG 004 — ALTERNÂNCIA LEAD/LAG POR PULSO DE PARTIDA</div>
+                        <div class="contact no" style="left:80px" data-input="PULSO_PARTIDA" data-type="no"><span>PULSO<br>PARTIDA</span></div>
+                        <div class="block" style="left:250px" data-block="TOGGLE">TOGGLE<br>M0.3</div>
+                        <div class="coilbox" style="right:70px" data-coil="M0.3">(M0.3)<br>LEAD_B1</div>
+                        <div class="txt" style="left:235px">M0.3=1 Bomba 1 líder | M0.3=0 Bomba 2 líder</div>
+                    </div>
+
+                    <!-- RUNG 005 -->
+                    <div class="rung" id="rung-005">
+                        <div class="railL" id="railL-005"></div><div class="railR" id="railR-005"></div><div class="bus" id="bus-005"></div>
+                        <div class="rungTitle">RUNG 005 — PARTIDA BOMBA 1 COMO LÍDER</div>
+                        <div class="contact no" style="left:80px" data-input="COMANDO" data-type="no"><span>COMANDO</span></div>
+                        <div class="contact no" style="left:230px" data-input="LEAD_B1" data-type="no"><span>LEAD_B1</span></div>
+                        <div class="contact nc" style="left:380px" data-input="FALHA_B1" data-type="nc"><span>FALHA_B1</span></div>
+                        <div class="contact nc" style="left:530px" data-input="TRIP_GERAL" data-type="nc"><span>TRIP_GERAL</span></div>
+                        <div class="coilbox" style="right:70px" data-coil="Q0.0">(Q0.0)<br>BOMBA_1</div>
+                        <div class="txt" style="left:390px">B1 liga se for líder e estiver saudável</div>
+                    </div>
+
+                    <!-- RUNG 006 -->
+                    <div class="rung" id="rung-006">
+                        <div class="railL" id="railL-006"></div><div class="railR" id="railR-006"></div><div class="bus" id="bus-006"></div>
+                        <div class="rungTitle">RUNG 006 — PARTIDA BOMBA 2 COMO LÍDER</div>
+                        <div class="contact no" style="left:80px" data-input="COMANDO" data-type="no"><span>COMANDO</span></div>
+                        <div class="contact nc" style="left:230px" data-input="LEAD_B1" data-type="nc"><span>LEAD_B1</span></div>
+                        <div class="contact nc" style="left:380px" data-input="FALHA_B2" data-type="nc"><span>FALHA_B2</span></div>
+                        <div class="contact nc" style="left:530px" data-input="TRIP_GERAL" data-type="nc"><span>TRIP_GERAL</span></div>
+                        <div class="coilbox" style="right:70px" data-coil="Q0.1">(Q0.1)<br>BOMBA_2</div>
+                        <div class="txt" style="left:390px">B2 liga se for líder e estiver saudável</div>
+                    </div>
+
+                    <!-- RUNG 007 -->
+                    <div class="rung" id="rung-007">
+                        <div class="railL" id="railL-007"></div><div class="railR" id="railR-007"></div><div class="bus" id="bus-007"></div>
+                        <div class="rungTitle">RUNG 007 — PARTIDA DA BOMBA RESERVA POR BAIXA VAZÃO/PRESSÃO</div>
+                        <div class="contact no" style="left:80px" data-input="COMANDO" data-type="no"><span>COMANDO</span></div>
+                        <div class="contact no" style="left:230px" data-input="DEMANDA_LAG" data-type="no"><span>DEMANDA<br>LAG</span></div>
+                        <div class="contact nc" style="left:380px" data-input="FALHA_B2" data-type="nc"><span>FALHA_B2</span></div>
+                        <div class="contact nc" style="left:530px" data-input="TRIP_GERAL" data-type="nc"><span>TRIP_GERAL</span></div>
+                        <div class="coilbox" style="right:70px" data-coil="Q0.1">(Q0.1)<br>BOMBA_2<br>LAG</div>
+                        <div class="txt" style="left:220px">Reserva entra por demanda: pressão/vazão insuficiente</div>
+                    </div>
+
+                    <!-- RUNG 008 -->
+                    <div class="rung" id="rung-008">
+                        <div class="railL" id="railL-008"></div><div class="railR" id="railR-008"></div><div class="bus" id="bus-008"></div>
+                        <div class="rungTitle">RUNG 008 — PARTIDA DA BOMBA 1 COMO RESERVA QUANDO B2 FOR LÍDER</div>
+                        <div class="contact no" style="left:80px" data-input="COMANDO" data-type="no"><span>COMANDO</span></div>
+                        <div class="contact no" style="left:230px" data-input="DEMANDA_LAG" data-type="no"><span>DEMANDA<br>LAG</span></div>
+                        <div class="contact nc" style="left:380px" data-input="LEAD_B1" data-type="nc"><span>LEAD_B1</span></div>
+                        <div class="contact nc" style="left:530px" data-input="FALHA_B1" data-type="nc"><span>FALHA_B1</span></div>
+                        <div class="contact nc" style="left:680px" data-input="TRIP_GERAL" data-type="nc"><span>TRIP_GERAL</span></div>
+                        <div class="coilbox" style="right:70px" data-coil="Q0.0">(Q0.0)<br>BOMBA_1<br>LAG</div>
+                        <div class="txt" style="left:350px">B1 entra como reserva quando B2 for líder</div>
+                    </div>
+
+                    <!-- RUNG 009 -->
+                    <div class="rung" id="rung-009">
+                        <div class="railL" id="railL-009"></div><div class="railR" id="railR-009"></div><div class="bus" id="bus-009"></div>
+                        <div class="rungTitle">RUNG 009 — DESLIGAMENTO TOTAL POR TRIP</div>
+                        <div class="contact no" style="left:80px" data-input="TRIP_GERAL" data-type="no"><span>TRIP_GERAL</span></div>
+                        <div class="block" style="left:250px" data-block="BLOQUEIO">RESET SAÍDAS<br>Q0.0 / Q0.1</div>
+                        <div class="coilbox" style="right:70px" data-coil="M0.4">(M0.4)<br>BLOQUEIO</div>
+                        <div class="txt" style="left:220px">Qualquer trip desliga imediatamente as duas bombas</div>
+                    </div>
+
+                    <!-- RUNG 010 -->
+                    <div class="rung" id="rung-010">
+                        <div class="railL" id="railL-010"></div><div class="railR" id="railR-010"></div><div class="bus" id="bus-010"></div>
+                        <div class="rungTitle">RUNG 010 — ALARMES INDIVIDUAIS PARA IHM/SCADA</div>
+                        <div class="contact no" style="left:80px" data-input="PALL" data-type="no"><span>PALL</span></div>
+                        <div class="contact no" style="left:230px" data-input="PAHH" data-type="no"><span>PAHH</span></div>
+                        <div class="contact no" style="left:380px" data-input="FALL" data-type="no"><span>FALL</span></div>
+                        <div class="contact no" style="left:530px" data-input="TAHH" data-type="no"><span>TAHH</span></div>
+                        <div class="coilbox" style="right:70px" data-coil="M0.5">(M0.5)<br>ALARME<br>SCADA</div>
+                        <div class="txt" style="left:365px">Registro de evento, alarme sonoro e indicação operacional</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Painel Lateral -->
+            <div class="card">
+                <h2>Convenção de sinais</h2>
+                <div class="legend">
+                    <div><span class="badge no">NA</span> Contato normalmente aberto</div>
+                    <div><span class="badge nc">NF</span> Contato normalmente fechado</div>
+                    <div><span class="badge coil">Bobina</span> Saída/Memória</div>
+                    <div><span class="badge trip">Trip</span> Intertravamento</div>
+                </div>
+
+                <h2>Mapa de I/O</h2>
+                <table>
+                    <tr><th>Tag</th><th>Endereço</th><th>Estado</th></tr>
+                    <tr><td>PALL</td><td>I0.0</td><td id="io-pall">Normal</td></tr>
+                    <tr><td>PAHH</td><td>I0.1</td><td id="io-pahh">Normal</td></tr>
+                    <tr><td>FALL</td><td>I0.2</td><td id="io-fall">Normal</td></tr>
+                    <tr><td>TAHH</td><td>I0.3</td><td id="io-tahh">Normal</td></tr>
+                    <tr><td>LIGA_AUTO</td><td>I0.4</td><td id="io-ligaauto">ON</td></tr>
+                    <tr><td>LIGA_MAN</td><td>I0.5</td><td id="io-ligaman">OFF</td></tr>
+                    <tr><td>DESLIGA</td><td>I0.6</td><td id="io-desliga">Normal</td></tr>
+                    <tr><td>RESET</td><td>I0.7</td><td id="io-reset">—</td></tr>
+                    <tr><td>BOMBA_1</td><td>Q0.0</td><td id="io-b1">OFF</td></tr>
+                    <tr><td>BOMBA_2</td><td>Q0.1</td><td id="io-b2">OFF</td></tr>
+                </table>
+
+                <h2>Filosofia de operação</h2>
+                <table>
+                    <tr><th>Modo</th><th>Ação</th></tr>
+                    <tr><td>Normal</td><td>Uma bomba opera como líder.</td></tr>
+                    <tr><td>Demanda alta</td><td>A segunda bomba entra como Lag.</td></tr>
+                    <tr><td>Trip</td><td>As duas bombas desligam e bloqueiam nova partida.</td></tr>
+                    <tr><td>Reset</td><td>Somente após normalização dos trips.</td></tr>
+                </table>
+
+                <div class="note">
+                    <strong>🛡️ Segurança:</strong> Em campo, os trips críticos devem ser projetados em arquitetura fail-safe.
+                    Este simulador demonstra a lógica LADDER completa com intertravamentos.
+                    <br><br>
+                    <strong>⌨️ Atalhos Globais:</strong> Todas as teclas (<kbd>A</kbd>, <kbd>M</kbd>, <kbd>D</kbd>, <kbd>1</kbd>, <kbd>2</kbd>, <kbd>T</kbd>, <kbd>R</kbd>, <kbd>L</kbd>) funcionam tanto no modo Automático quanto no Manual.
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            Diagrama didático interativo em HTML/CSS/JS — JDVIRTUAL CONSULTORIA EMPREENDIMENTOS & AUTOMAÇÃO LTDA
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // === ESTADO DA SIMULAÇÃO ===
+            let PALL = false;
+            let PAHH = false;
+            let FALL = false;
+            let TAHH = false;
+            let LIGA_AUTO = true;
+            let LIGA_MAN = false;
+            let DESLIGA = false;
+            let RESET = false;
+            let DEMANDA_LAG = false;
+            let FALHA_B1 = false;
+            let FALHA_B2 = false;
+            let PULSO_PARTIDA = false;
+            let M0_0_PERMISSIVO = false;
+            let M0_1_TRIP_GERAL = false;
+            let M0_2_COMANDO = false;
+            let M0_3_LEAD_B1 = true;
+            let M0_4_BLOQUEIO = false;
+            let M0_5_ALARME = false;
+            let Q0_0_BOMBA1 = false;
+            let Q0_1_BOMBA2 = false;
+            let modoAutomatico = true;
+            let autoTimer = null;
+            let autoScenario = 0;
+            let togglePulso = false;
+
+            // === ELEMENTOS DOM ===
+            const appContainer = document.getElementById('app-container');
+            const resoButtons = document.querySelectorAll('.reso-btn');
+            const btnAuto = document.getElementById('btn-auto');
+            const btnManual = document.getElementById('btn-manual');
+            const btnDemand = document.getElementById('btn-demand');
+            const btnFailB1 = document.getElementById('btn-fail-b1');
+            const btnFailB2 = document.getElementById('btn-fail-b2');
+            const btnTrip = document.getElementById('btn-trip');
+            const btnReset = document.getElementById('btn-reset');
+            const dotB1 = document.getElementById('dot-b1');
+            const dotB2 = document.getElementById('dot-b2');
+            const dotPerm = document.getElementById('dot-perm');
+            const dotTrip = document.getElementById('dot-trip');
+            const dotLead = document.getElementById('dot-lead');
+            const dotAlarm = document.getElementById('dot-alarm');
+            const statusB1 = document.getElementById('status-b1');
+            const statusB2 = document.getElementById('status-b2');
+            const statusPerm = document.getElementById('status-perm');
+            const statusTrip = document.getElementById('status-trip');
+            const statusLead = document.getElementById('status-lead');
+            const statusAlarm = document.getElementById('status-alarm');
+            const ioPall = document.getElementById('io-pall');
+            const ioPahh = document.getElementById('io-pahh');
+            const ioFall = document.getElementById('io-fall');
+            const ioTahh = document.getElementById('io-tahh');
+            const ioLigaAuto = document.getElementById('io-ligaauto');
+            const ioLigaMan = document.getElementById('io-ligaman');
+            const ioDesliga = document.getElementById('io-desliga');
+            const ioReset = document.getElementById('io-reset');
+            const ioB1 = document.getElementById('io-b1');
+            const ioB2 = document.getElementById('io-b2');
+
+            // === FUNÇÃO PRINCIPAL: EXECUTAR LÓGICA LADDER ===
+            function executeLadder() {
+                M0_0_PERMISSIVO = !PALL && !PAHH && !FALL && !TAHH;
+                const tripCondition = PALL || PAHH || FALL || TAHH;
+                if (tripCondition) M0_1_TRIP_GERAL = true;
+                if (RESET && !tripCondition) M0_1_TRIP_GERAL = false;
+                if (RESET && tripCondition) M0_1_TRIP_GERAL = true;
+                M0_2_COMANDO = (LIGA_AUTO || LIGA_MAN) && !DESLIGA && M0_0_PERMISSIVO;
+                if (PULSO_PARTIDA && !togglePulso) { M0_3_LEAD_B1 = !M0_3_LEAD_B1;
+                    togglePulso = true; }
+                if (!PULSO_PARTIDA) togglePulso = false;
+                const bomba1Lider = M0_2_COMANDO && M0_3_LEAD_B1 && !FALHA_B1 && !M0_1_TRIP_GERAL;
+                const bomba2Lider = M0_2_COMANDO && !M0_3_LEAD_B1 && !FALHA_B2 && !M0_1_TRIP_GERAL;
+                const bomba2Lag = M0_2_COMANDO && DEMANDA_LAG && !FALHA_B2 && !M0_1_TRIP_GERAL;
+                const bomba1Lag = M0_2_COMANDO && DEMANDA_LAG && !M0_3_LEAD_B1 && !FALHA_B1 && !M0_1_TRIP_GERAL;
+                Q0_0_BOMBA1 = bomba1Lider || bomba1Lag;
+                Q0_1_BOMBA2 = bomba2Lider || bomba2Lag;
+                M0_4_BLOQUEIO = M0_1_TRIP_GERAL;
+                M0_5_ALARME = PALL || PAHH || FALL || TAHH;
+                if (M0_1_TRIP_GERAL || M0_4_BLOQUEIO) { Q0_0_BOMBA1 = false;
+                    Q0_1_BOMBA2 = false; }
+                updateAllUI();
+            }
+
+            // === ATUALIZAR INTERFACE ===
+            function updateAllUI() {
+                updateRungVisuals();
+                dotB1.classList.toggle('on', Q0_0_BOMBA1);
+                dotB2.classList.toggle('on', Q0_1_BOMBA2);
+                dotPerm.classList.toggle('on', M0_0_PERMISSIVO);
+                dotTrip.classList.toggle('alarm', M0_1_TRIP_GERAL);
+                dotLead.classList.toggle('on', M0_3_LEAD_B1);
+                dotAlarm.classList.toggle('alarm', M0_5_ALARME);
+                statusB1.classList.toggle('live', Q0_0_BOMBA1);
+                statusB2.classList.toggle('live', Q0_1_BOMBA2);
+                statusPerm.classList.toggle('live', M0_0_PERMISSIVO);
+                statusTrip.classList.toggle('alarm-border', M0_1_TRIP_GERAL);
+                statusLead.classList.toggle('live', M0_3_LEAD_B1);
+                statusAlarm.classList.toggle('alarm-border', M0_5_ALARME);
+                ioPall.textContent = PALL ? '⚠️ TRIP' : 'Normal';
+                ioPall.style.color = PALL ? '#d62828' : '#0f9d58';
+                ioPahh.textContent = PAHH ? '⚠️ TRIP' : 'Normal';
+                ioPahh.style.color = PAHH ? '#d62828' : '#0f9d58';
+                ioFall.textContent = FALL ? '⚠️ TRIP' : 'Normal';
+                ioFall.style.color = FALL ? '#d62828' : '#0f9d58';
+                ioTahh.textContent = TAHH ? '⚠️ TRIP' : 'Normal';
+                ioTahh.style.color = TAHH ? '#d62828' : '#0f9d58';
+                ioLigaAuto.textContent = LIGA_AUTO ? 'ON' : 'OFF';
+                ioLigaAuto.style.color = LIGA_AUTO ? '#0b63ce' : '#64748b';
+                ioLigaMan.textContent = LIGA_MAN ? 'ON' : 'OFF';
+                ioLigaMan.style.color = LIGA_MAN ? '#f59e0b' : '#64748b';
+                ioDesliga.textContent = DESLIGA ? '⚠️ DESLIGA' : 'Normal';
+                ioDesliga.style.color = DESLIGA ? '#d62828' : '#0f9d58';
+                ioReset.textContent = RESET ? 'PULSO' : '—';
+                ioB1.textContent = Q0_0_BOMBA1 ? 'LIGADA' : 'OFF';
+                ioB1.style.color = Q0_0_BOMBA1 ? '#0f9d58' : '#64748b';
+                ioB2.textContent = Q0_1_BOMBA2 ? 'LIGADA' : 'OFF';
+                ioB2.style.color = Q0_1_BOMBA2 ? '#0f9d58' : '#64748b';
+                btnDemand.classList.toggle('active', DEMANDA_LAG);
+                btnFailB1.classList.toggle('active', FALHA_B1);
+                btnFailB2.classList.toggle('active', FALHA_B2);
+                btnTrip.classList.toggle('active', PAHH || PALL || FALL || TAHH);
+                btnAuto.classList.toggle('active', modoAutomatico);
+                btnManual.classList.toggle('active', !modoAutomatico);
+            }
+
+            function updateRungVisuals() {
+                const signalState = {
+                    'PALL': PALL,
+                    'PAHH': PAHH,
+                    'FALL': FALL,
+                    'TAHH': TAHH,
+                    'LIGA_AUTO': LIGA_AUTO,
+                    'LIGA_MAN': LIGA_MAN,
+                    'DESLIGA': DESLIGA,
+                    'RESET': RESET,
+                    'PERMISSIVO': M0_0_PERMISSIVO,
+                    'COMANDO': M0_2_COMANDO,
+                    'LEAD_B1': M0_3_LEAD_B1,
+                    'FALHA_B1': FALHA_B1,
+                    'FALHA_B2': FALHA_B2,
+                    'TRIP_GERAL': M0_1_TRIP_GERAL,
+                    'DEMANDA_LAG': DEMANDA_LAG,
+                    'PULSO_PARTIDA': PULSO_PARTIDA,
+                };
+                document.querySelectorAll('.contact').forEach(contact => {
+                    const inputName = contact.getAttribute('data-input');
+                    const type = contact.getAttribute('data-type');
+                    const state = signalState[inputName] || false;
+                    contact.classList.remove('active', 'trip-active');
+                    if (type === 'no') { if (state) contact.classList.add('active'); } else if (
+                        type === 'nc') { if (!state) contact.classList.add('active');
+                        else contact.classList.add('trip-active'); }
+                });
+                const coilState = {
+                    'M0.0': M0_0_PERMISSIVO,
+                    'M0.1': M0_1_TRIP_GERAL,
+                    'M0.2': M0_2_COMANDO,
+                    'M0.3': M0_3_LEAD_B1,
+                    'M0.4': M0_4_BLOQUEIO,
+                    'M0.5': M0_5_ALARME,
+                    'Q0.0': Q0_0_BOMBA1,
+                    'Q0.1': Q0_1_BOMBA2
+                };
+                document.querySelectorAll('.coilbox').forEach(coil => {
+                    coil.classList.toggle('energized', coilState[coil.getAttribute('data-coil')] ||
+                        false);
+                });
+                const blockState = {
+                    'TRIP_OR': PALL || PAHH || FALL || TAHH,
+                    'TOGGLE': M0_3_LEAD_B1,
+                    'BLOQUEIO': M0_4_BLOQUEIO
+                };
+                document.querySelectorAll('.block').forEach(block => {
+                    block.classList.toggle('energized', blockState[block.getAttribute('data-block')] ||
+                        false);
+                });
+                document.querySelectorAll('.rung').forEach(r => r.classList.remove('highlight'));
+                if (M0_2_COMANDO && Q0_0_BOMBA1) { document.getElementById('rung-005')?.classList.add(
+                        'highlight');
+                    document.getElementById('rung-008')?.classList.add('highlight'); }
+                if (M0_2_COMANDO && Q0_1_BOMBA2) { document.getElementById('rung-006')?.classList.add(
+                        'highlight');
+                    document.getElementById('rung-007')?.classList.add('highlight'); }
+                if (M0_1_TRIP_GERAL) document.getElementById('rung-009')?.classList.add('highlight');
+                if (M0_5_ALARME) document.getElementById('rung-010')?.classList.add('highlight');
+                if (M0_0_PERMISSIVO) document.getElementById('rung-001')?.classList.add('highlight');
+                if (M0_2_COMANDO) document.getElementById('rung-003')?.classList.add('highlight');
+            }
+
+            // === CONTROLES (SEM RESTRIÇÕES DE MODO) ===
+            function resetAll() {
+                PALL = false;
+                PAHH = false;
+                FALL = false;
+                TAHH = false;
+                LIGA_AUTO = true;
+                LIGA_MAN = false;
+                DESLIGA = false;
+                RESET = false;
+                DEMANDA_LAG = false;
+                FALHA_B1 = false;
+                FALHA_B2 = false;
+                PULSO_PARTIDA = false;
+                M0_1_TRIP_GERAL = false;
+                M0_3_LEAD_B1 = true;
+                togglePulso = false;
+                executeLadder();
+                btnReset.style.transform = 'scale(0.92)';
+                setTimeout(() => { btnReset.style.transform = ''; }, 150);
+            }
+
+            function setModo(automatico) {
+                if (modoAutomatico === automatico) return;
+                modoAutomatico = automatico;
+                if (modoAutomatico) { iniciarAuto(); } else { pararAuto(); }
+                updateAllUI();
+            }
+
+            function iniciarAuto() {
+                if (autoTimer) clearInterval(autoTimer);
+                autoScenario = 0;
+                LIGA_AUTO = true;
+                LIGA_MAN = false;
+                DESLIGA = false;
+                executeLadder();
+                autoTimer = setInterval(() => {
+                    if (!modoAutomatico) return;
+                    autoScenario = (autoScenario + 1) % 8;
+                    PALL = false;
+                    PAHH = false;
+                    FALL = false;
+                    TAHH = false;
+                    FALHA_B1 = false;
+                    FALHA_B2 = false;
+                    DEMANDA_LAG = false;
+                    DESLIGA = false;
+                    RESET = false;
+                    switch (autoScenario) {
+                        case 0:
+                            M0_3_LEAD_B1 = true;
+                            LIGA_AUTO = true;
+                            break;
+                        case 1:
+                            M0_3_LEAD_B1 = false;
+                            LIGA_AUTO = true;
+                            break;
+                        case 2:
+                            DEMANDA_LAG = true;
+                            LIGA_AUTO = true;
+                            break;
+                        case 3:
+                            DEMANDA_LAG = false;
+                            LIGA_AUTO = true;
+                            break;
+                        case 4:
+                            FALHA_B1 = true;
+                            M0_3_LEAD_B1 = true;
+                            break;
+                        case 5:
+                            PAHH = true;
+                            FALHA_B1 = false;
+                            break;
+                        case 6:
+                            PAHH = false;
+                            RESET = true;
+                            break;
+                        case 7:
+                            RESET = false;
+                            M0_3_LEAD_B1 = false;
+                            break;
+                    }
+                    executeLadder();
+                    if (autoScenario === 6) {
+                        setTimeout(() => { if (modoAutomatico) { RESET = false;
+                                M0_1_TRIP_GERAL = false;
+                                executeLadder(); } }, 800);
+                    }
+                }, 3000);
+            }
+
+            function pararAuto() { if (autoTimer) { clearInterval(autoTimer);
+                    autoTimer = null; } }
+
+            // === EVENT LISTENERS (TODOS FUNCIONAM EM AMBOS MODOS) ===
+            btnAuto.addEventListener('click', () => setModo(true));
+            btnManual.addEventListener('click', () => setModo(false));
+            btnReset.addEventListener('click', () => {
+                resetAll();
+                if (modoAutomatico) { pararAuto();
+                    iniciarAuto(); }
+            });
+            btnDemand.addEventListener('click', () => { DEMANDA_LAG = !DEMANDA_LAG;
+                executeLadder(); });
+            btnFailB1.addEventListener('click', () => { FALHA_B1 = !FALHA_B1;
+                executeLadder(); });
+            btnFailB2.addEventListener('click', () => { FALHA_B2 = !FALHA_B2;
+                executeLadder(); });
+            btnTrip.addEventListener('click', () => { PAHH = !PAHH;
+                executeLadder(); });
+
+            // Cliques nos contatos do LADDER (funcionam sempre)
+            document.querySelectorAll('.contact').forEach(contact => {
+                contact.addEventListener('click', () => {
+                    const inputName = contact.getAttribute('data-input');
+                    switch (inputName) {
+                        case 'PALL':
+                            PALL = !PALL;
+                            break;
+                        case 'PAHH':
+                            PAHH = !PAHH;
+                            break;
+                        case 'FALL':
+                            FALL = !FALL;
+                            break;
+                        case 'TAHH':
+                            TAHH = !TAHH;
+                            break;
+                        case 'LIGA_AUTO':
+                            LIGA_AUTO = !LIGA_AUTO;
+                            LIGA_MAN = false;
+                            break;
+                        case 'LIGA_MAN':
+                            LIGA_MAN = !LIGA_MAN;
+                            LIGA_AUTO = false;
+                            break;
+                        case 'DESLIGA':
+                            DESLIGA = !DESLIGA;
+                            break;
+                        case 'RESET':
+                            RESET = true;
+                            setTimeout(() => { RESET = false;
+                                executeLadder(); }, 400);
+                            break;
+                        case 'PERMISSIVO':
+                            break;
+                        case 'COMANDO':
+                            break;
+                        case 'LEAD_B1':
+                            if (!M0_1_TRIP_GERAL) M0_3_LEAD_B1 = !M0_3_LEAD_B1;
+                            break;
+                        case 'FALHA_B1':
+                            FALHA_B1 = !FALHA_B1;
+                            break;
+                        case 'FALHA_B2':
+                            FALHA_B2 = !FALHA_B2;
+                            break;
+                        case 'TRIP_GERAL':
+                            break;
+                        case 'DEMANDA_LAG':
+                            DEMANDA_LAG = !DEMANDA_LAG;
+                            break;
+                        case 'PULSO_PARTIDA':
+                            PULSO_PARTIDA = true;
+                            setTimeout(() => { PULSO_PARTIDA = false;
+                                executeLadder(); }, 300);
+                            break;
+                    }
+                    executeLadder();
+                });
+            });
+
+            // Cliques nas bobinas (Lead B1)
+            document.querySelectorAll('.coilbox').forEach(coil => {
+                coil.addEventListener('click', () => {
+                    if (coil.getAttribute('data-coil') === 'M0.3' && !M0_1_TRIP_GERAL) {
+                        M0_3_LEAD_B1 = !M0_3_LEAD_B1;
+                        executeLadder();
+                    }
+                });
+            });
+
+            // Resolução
+            resoButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    resoButtons.forEach(b => b.classList.remove('active-reso'));
+                    btn.classList.add('active-reso');
+                    const size = btn.getAttribute('data-res');
+                    const widths = { 'auto': '1450px', '420': '420px', '390': '390px', '768': '768px',
+                        '1024': '1024px', '1400': '1400px' };
+                    appContainer.style.maxWidth = widths[size] || '1450px';
+                });
+            });
+
+            // === TECLADO (TODAS TECLAS FUNCIONAM EM AMBOS MODOS) ===
+            document.addEventListener('keydown', (e) => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target
+                    .isContentEditable) return;
+                const key = e.key.toLowerCase();
+                switch (key) {
+                    case 'a':
+                        e.preventDefault();
+                        setModo(true);
+                        break;
+                    case 'm':
+                        e.preventDefault();
+                        setModo(false);
+                        break;
+                    case 'd':
+                        e.preventDefault();
+                        DEMANDA_LAG = !DEMANDA_LAG;
+                        executeLadder();
+                        break;
+                    case '1':
+                        e.preventDefault();
+                        FALHA_B1 = !FALHA_B1;
+                        executeLadder();
+                        break;
+                    case '2':
+                        e.preventDefault();
+                        FALHA_B2 = !FALHA_B2;
+                        executeLadder();
+                        break;
+                    case 't':
+                        e.preventDefault();
+                        PAHH = !PAHH;
+                        executeLadder();
+                        break;
+                    case 'r':
+                        e.preventDefault();
+                        resetAll();
+                        if (modoAutomatico) { pararAuto();
+                            iniciarAuto(); }
+                        break;
+                    case 'l':
+                        e.preventDefault();
+                        if (!M0_1_TRIP_GERAL) { M0_3_LEAD_B1 = !M0_3_LEAD_B1;
+                            executeLadder(); }
+                        break;
+                }
+            });
+
+            // === INICIALIZAÇÃO ===
+            function init() {
+                executeLadder();
+                iniciarAuto();
+                updateAllUI();
+                console.log('🚀 Simulador LADDER - Duas Bombas em Paralelo iniciado!');
+                console.log('   ✅ TODAS AS TECLAS FUNCIONAM EM AMBOS OS MODOS (AUTO/MANUAL)');
+                console.log(
+                    '   ⌨️ Atalhos: A=Auto M=Manual D=Demanda 1=Falha B1 2=Falha B2 T=Trip R=Reset L=Alternar Lead'
+                    );
+            }
+            init();
+        })();
+    </script>
+</body>
+</html>
